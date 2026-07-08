@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  username         String   @unique
+  password         String
+  fullName         String?
+  phone            String?
+  role             String   @default("user")
+  isActive         Boolean  @default(true)
+  emailVerified    Boolean  @default(false)
+  balance          Float    @default(0)
+  totalDeposited   Float    @default(0)
+  totalWithdrawn   Float    @default(0)
+  totalProfit      Float    @default(0)
+  todayProfit      Float    @default(0)
+  referralCode     String   @unique
+  referredBy       String?
+  referralBonus    Float    @default(0)
+  referralEarnings Float    @default(0)
+  avatar           String?
+  twoFactorEnabled Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  investments     Investment[]
+  deposits        Deposit[]
+  withdrawals     Withdrawal[]
+  transactions    Transaction[]
+  notifications   Notification[]
+  referrals       User[]      @relation("ReferralRelation")
+  referrer        User?       @relation("ReferralRelation", fields: [referredBy], references: [id])
+  loginLogs       LoginLog[]
+}
+
+model InvestmentPlan {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  minAmount   Float
+  maxAmount   Float
+  dailyProfit Float
+  duration    Int
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  investments Investment[]
+}
+
+model Investment {
+  id              String   @id @default(cuid())
+  userId          String
+  planId          String
+  amount          Float
+  dailyProfit     Float
+  totalProfit     Float    @default(0)
+  duration        Int
+  remainingDays   Int
+  status          String   @default("active")
+  startDate       DateTime @default(now())
+  endDate         DateTime
+  lastProfitDate  DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User         @relation(fields: [userId], references: [id])
+  plan InvestmentPlan @relation(fields: [planId], references: [id])
+}
+
+model Deposit {
+  id              String   @id @default(cuid())
+  userId          String
+  orderId         String   @unique
+  amount          Float
+  network         String
+  walletAddress   String
+  transactionHash String?
+  screenshot      String?
+  status          String   @default("pending")
+  adminId         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Withdrawal {
+  id            String   @id @default(cuid())
+  userId        String
+  walletAddress String
+  network       String
+  amount        Float
+  status        String   @default("pending")
+  adminId       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  amount      Float
+  description String
+  status      String   @default("completed")
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LoginLog {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model SiteStats {
+  id          String @id @default(cuid())
+  totalUsers  Int    @default(0)
+  totalDeposits Float @default(0)
+  totalWithdrawals Float @default(0)
+  totalProfit Float  @default(0)
+  activeInvestments Int @default(0)
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
